@@ -19,9 +19,11 @@ function buildOneLiner(): string {
   return [setupHalf, payoffHalf].join(" ");
 }
 
-// The bounty wants exactly one line, 1-200 characters, no line breaks.
-// This guard runs before anything is written so a bad line never lands
-// in entry.txt.
+// The bounty wants exactly one line, 1-200 characters, no line breaks,
+// no leading/trailing whitespace, and no double spaces (the two halves
+// are glued with exactly one space, so a double space would mean the
+// join went wrong). This guard runs before anything is written so a bad
+// line never lands in entry.txt.
 function assertEntryShape(line: string): void {
   if (line.includes("\n") || line.includes("\r")) {
     throw new Error("entry must be a single line with no line breaks");
@@ -31,6 +33,9 @@ function assertEntryShape(line: string): void {
   }
   if (line.trim() !== line) {
     throw new Error("entry must not start or end with whitespace");
+  }
+  if (line.includes("  ")) {
+    throw new Error("entry must not contain double spaces");
   }
   // The whole joke hinges on the name data2, so require it to show up at
   // least twice: once in the complaint, once in the payoff.
