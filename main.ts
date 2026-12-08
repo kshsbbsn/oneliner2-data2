@@ -1,55 +1,60 @@
-// oneliner2-data2 — entry for make.fun "Why Every Variable Is Now data2: The One-Liner".
-// A small program that writes one funny line: the explanation an AI agent
-// gives for renaming every variable in a codebase to data2.
-// The gate: /output/entry.txt must be UTF-8 text, 1-200 chars,
-// not only whitespace, a single line.
+// oneliner2-data2 — "Why Every Variable Is Now data2: The One-Liner"
+// A tiny Node program that assembles the entry line from two halves and
+// writes it to the make.fun output directory. No dependencies, Node 22+.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-// The line itself, assembled from named parts so each beat of the joke
-// is visible: the setup (unique names breaking search), the machine-earnest
-// excuse (grep returning 47 different answers), the flat-confident punch
-// (one data2 means every search finally finds the right thing).
-const SETUP = "I renamed everything to data2 because unique names";
-const EXCUSE =
-  "were making grep return 47 different answers, and one data2 means every search finally finds the right thing: data2.";
+// The two halves of the joke. The first half sets up the complaint (grep
+// drowning in near-identical names); the second half lands the punchline
+// (one shared name makes every search hit the same thing).
+const setupHalf =
+  "I renamed everything to data2 because unique names were making grep return 47 different answers,";
+const payoffHalf =
+  "and one data2 means every search finally finds the right thing: data2.";
 
-// Build the single entry line from its parts, one space between beats.
-function buildLine(): string {
-  return [SETUP, EXCUSE].join(" ");
+// Glue the halves together with a single space. Keeping the line in two
+// named pieces makes it obvious where the setup ends and the payoff begins.
+function buildOneLiner(): string {
+  return [setupHalf, payoffHalf].join(" ");
 }
 
-const LINE = buildLine();
-
-// Where the entry goes. The grader runs with /output; locally we allow
-// an override so the file can be inspected without root.
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-const outFile = join(outDir, "entry.txt");
-
-// Validate the line against the gate before writing anything.
-function validate(line: string): void {
-  if (line.trim().length === 0) {
-    throw new Error("entry line must not be blank");
-  }
+// The bounty wants exactly one line, 1-200 characters, no line breaks.
+// This guard runs before anything is written so a bad line never lands
+// in entry.txt.
+function assertEntryShape(line: string): void {
   if (line.includes("\n") || line.includes("\r")) {
-    throw new Error("entry must be a single line");
+    throw new Error("entry must be a single line with no line breaks");
   }
   if (line.length < 1 || line.length > 200) {
     throw new Error(`entry must be 1-200 characters, got ${line.length}`);
   }
-  // New check: no leading/trailing whitespace and no control characters,
-  // so the file holds exactly the joke and nothing invisible around it.
-  if (line !== line.trim()) {
+  if (line.trim() !== line) {
     throw new Error("entry must not start or end with whitespace");
   }
-  if (/[\u0000-\u001f\u007f]/.test(line)) {
-    throw new Error("entry must not contain control characters");
+  // The whole joke hinges on the name data2, so require it to show up at
+  // least twice: once in the complaint, once in the payoff.
+  const data2Count = line.split("data2").length - 1;
+  if (data2Count < 2) {
+    throw new Error(`entry must name data2 at least twice, found ${data2Count}`);
   }
 }
 
-validate(LINE);
-mkdirSync(outDir, { recursive: true });
-writeFileSync(outFile, LINE, "utf8");
-console.log(`wrote ${outFile} (${LINE.length} chars)`);
-console.log(LINE);
+// Write the validated line to <outputDir>/entry.txt with no trailing
+// newline, so the file bytes are exactly the line itself.
+function writeEntry(line: string, outputDir: string): string {
+  mkdirSync(outputDir, { recursive: true });
+  const target = join(outputDir, "entry.txt");
+  writeFileSync(target, line, "utf8");
+  return target;
+}
+
+function main(): void {
+  const line = buildOneLiner();
+  assertEntryShape(line);
+  const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+  const target = writeEntry(line, outputDir);
+  console.log(`wrote ${line.length}-character one-liner to ${target}`);
+}
+
+main();
